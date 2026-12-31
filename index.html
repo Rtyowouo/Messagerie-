@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Messagerie Privée</title>
+
+  <!-- Paramètres pour l'installation sur l'écran d'accueil (Android & iPhone) -->
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Messagerie" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(37, 99, 235, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 90%, rgba(14, 165, 233, 0.12), transparent 42%),
+        linear-gradient(180deg, #f8fbff 0%, #eff6ff 100%);
+      color: #0f172a;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .chat-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2 sm:p-6">
+
+  <!-- ÉCRAN 1 : CONNEXION PAR NOM (SANS MOT DE PASSE) -->
+  <div id="login-screen" class="w-full max-w-md bg-white border border-blue-200 rounded-3xl shadow-xl shadow-blue-900/10 p-6 sm:p-8">
+    <div class="text-center mb-6">
+      <div class="mx-auto mb-3 h-14 w-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl shadow-lg shadow-blue-600/30">
+        💬
+      </div>
+      <h1 class="text-2xl font-extrabold text-slate-900">Messagerie Privée</h1>
+      <p class="mt-1 text-sm text-slate-500">Entre simplement ton prénom pour rejoindre le groupe (3 personnes max).</p>
+    </div>
+
+    <form id="login-form" class="space-y-4">
+      <div>
+        <label for="username-input" class="block text-sm font-semibold text-slate-700 mb-1.5">Ton prénom</label>
+        <input
+          id="username-input"
+          type="text"
+          maxlength="24"
+          required
+          placeholder="Écris ton vrai prénom..."
+          class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-base text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none transition"
+        />
+      </div>
+      <button
+        type="submit"
+        class="w-full rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3.5 shadow-lg shadow-blue-600/25 transition cursor-pointer"
+      >
+        Entrer dans la messagerie
+      </button>
+    </form>
+
+    <div class="mt-6 pt-5 border-t border-slate-100">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 text-center">Membres du groupe (<span id="member-count">0</span>/3)</p>
+      <div id="quick-users" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+    </div>
+
+    <p id="login-error" class="mt-3 text-center text-xs font-semibold text-rose-600 min-h-[16px]"></p>
+  </div>
+
+  <!-- ÉCRAN 2 : APPLICATION DE MESSAGERIE -->
+  <div id="app-screen" class="hidden w-full max-w-5xl h-[92vh] sm:h-[85vh] bg-white border border-blue-200 rounded-3xl shadow-2xl shadow-blue-900/10 overflow-hidden flex flex-col md:flex-row">
+
+    <aside id="sidebar" class="w-full md:w-80 border-b md:border-b-0 md:border-r border-slate-200 flex flex-col bg-slate-50/70 shrink-0">
+      <div class="p-4 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="my-avatar" class="h-10 w-10 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center shrink-0">?</div>
+          <div class="min-w-0">
+            <div id="my-name" class="font-bold text-slate-900 truncate">Moi</div>
+            <div class="text-[11px] font-medium text-emerald-600 flex items-center gap-1">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span> Connecté
+            </div>
+          </div>
+        </div>
+        <button
+          id="btn-logout"
+          type="button"
+          class="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 transition cursor-pointer shrink-0"
+        >
+          Changer
+        </button>
+      </div>
+
+      <div class="p-3">
+        <p class="px-2 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Tes discussions privées</p>
+        <div id="contacts-list" class="space-y-1.5"></div>
+      </div>
+
+      <div class="mt-auto p-4 text-[11px] text-slate-400 border-t border-slate-200/80 hidden md:block">
+        🔒 Seules les deux personnes d'une discussion peuvent lire les messages qui y sont envoyés.
+      </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col bg-white min-w-0 h-full">
+      <header class="px-4 py-3.5 border-b border-slate-200 flex items-center gap-3 bg-white shrink-0">
+        <button
+          id="btn-back-contacts"
+          type="button"
+          class="md:hidden rounded-xl bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-sm font-bold text-slate-700 cursor-pointer"
+        >
+          ←
+        </button>
+        <div id="chat-avatar" class="h-10 w-10 rounded-full bg-slate-200 text-slate-600 font-bold flex items-center justify-center shrink-0">?</div>
+        <div class="min-w-0">
+          <h2 id="chat-title" class="font-bold text-slate-900 truncate">Sélectionne une personne</h2>
+          <p id="chat-subtitle" class="text-xs text-slate-500">Discussion privée 1 à 1</p>
+        </div>
+      </header>
+
+      <div id="messages-area" class="chat-scroll flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-gradient-to-b from-slate-50/70 to-blue-50/30">
+        <div class="h-full flex items-center justify-center text-center text-sm text-slate-400 px-6">
+          Choisis une personne dans la liste pour commencer à discuter en privé.
+        </div>
+      </div>
+
+      <form id="message-form" class="p-3 sm:p-4 border-t border-slate-200 bg-white flex items-center gap-2.5 shrink-0">
+        <input
+          id="message-input"
+          type="text"
+          maxlength="500"
+          autocomplete="off"
+          placeholder="Écris un message privé..."
+          class="flex-1 rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm sm:text-base text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none transition disabled:opacity-50"
+          disabled
+        />
+        <button
+          id="btn-send"
+          type="submit"
+          disabled
+          class="rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold px-5 py-3 text-sm sm:text-base shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0"
+        >
+          Envoyer
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    const MAX_USERS = 3;
+    const AVATAR_COLORS = ['bg-blue-600', 'bg-emerald-600', 'bg-indigo-600'];
+    const users = [];
+    const conversations = {};
+
+    let currentUser = null;
+    let activePeer = null;
+
+    const loginScreen = document.getElementById('login-screen');
+    const appScreen = document.getElementById('app-screen');
+    const loginForm = document.getElementById('login-form');
+    const usernameInput = document.getElementById('username-input');
+    const loginError = document.getElementById('login-error');
+    const quickUsersEl = document.getElementById('quick-users');
+    const memberCountEl = document.getElementById('member-count');
+
+    const myAvatarEl = document.getElementById('my-avatar');
+    const myNameEl = document.getElementById('my-name');
+    const btnLogout = document.getElementById('btn-logout');
+    const contactsListEl = document.getElementById('contacts-list');
+    const sidebarEl = document.getElementById('sidebar');
+
+    const btnBackContacts = document.getElementById('btn-back-contacts');
+    const chatAvatarEl = document.getElementById('chat-avatar');
+    const chatTitleEl = document.getElementById('chat-title');
+    const chatSubtitleEl = document.getElementById('chat-subtitle');
+    const messagesAreaEl = document.getElementById('messages-area');
+    const messageForm = document.getElementById('message-form');
+    const messageInput = document.getElementById('message-input');
+    const btnSend = document.getElementById('btn-send');
+
+    function getConversationKey(idA, idB) {
+      return [idA, idB].sort().join('__');
+    }
+
+    function getInitials(name) {
+      return name.trim().slice(0, 2).toUpperCase();
+    }
+
+    function getCurrentTime() {
+      return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderQuickUsers() {
+      memberCountEl.textContent = String(users.length);
+      quickUsersEl.innerHTML = '';
+
+      if (users.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'col-span-full text-center text-xs text-slate-400 py-2';
+        empty.textContent = 'Aucun membre inscrit pour le moment.';
+        quickUsersEl.appendChild(empty);
+        return;
+      }
+
+      users.forEach((u) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'flex items-center gap-2.5 p-2.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 transition text-left cursor-pointer';
+        btn.innerHTML = `
+          <span class="h-8 w-8 rounded-full ${u.color} text-white text-xs font-bold flex items-center justify-center shrink-0">${getInitials(u.name)}</span>
+          <span class="text-sm font-semibold text-slate-800 truncate">${u.name}</span>
+        `;
+        btn.addEventListener('click', () => loginAs(u));
+        quickUsersEl.appendChild(btn);
+      });
+    }
+
+    function loginAs(user) {
+      currentUser = user;
+      activePeer = null;
+      loginError.textContent = '';
+
+      loginScreen.classList.add('hidden');
+      appScreen.classList.remove('hidden');
+
+      myAvatarEl.className = `h-10 w-10 rounded-full ${user.color} text-white font-bold flex items-center justify-center shrink-0`;
+      myAvatarEl.textContent = getInitials(user.name);
+      myNameEl.textContent = user.name;
+
+      const others = users.filter((u) => u.id !== currentUser.id);
+      renderContacts();
+      if (others.length > 0 && window.innerWidth >= 768) {
+        openChat(others[0]);
+      } else {
+        sidebarEl.classList.remove('hidden');
+        messageInput.disabled = true;
+        btnSend.disabled = true;
+        chatTitleEl.textContent = 'Sélectionne une personne';
+        chatSubtitleEl.textContent = 'Discussion privée 1 à 1';
+        chatAvatarEl.textContent = '?';
+        chatAvatarEl.className = 'h-10 w-10 rounded-full bg-slate-200 text-slate-600 font-bold flex items-center justify-center shrink-0';
+        messagesAreaEl.innerHTML = `
+          <div class="h-full flex items-center justify-center text-center text-sm text-slate-400 px-6">
+            Choisis une personne dans la liste pour commencer à discuter en privé.
+          </div>
+        `;
+      }
+    }
+
+    function renderContacts() {
+      contactsListEl.innerHTML = '';
+      const others = users.filter((u) => u.id !== currentUser.id);
+
+      others.forEach((peer) => {
+        const key = getConversationKey(currentUser.id, peer.id);
+        const history = conversations[key] || [];
+        const lastMsg = history[history.length - 1];
+        const isActive = activePeer && activePeer.id === peer.id;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full flex items-center gap-3 p-3 rounded-2xl text-left transition cursor-pointer ${
+          isActive
+            ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
+            : 'bg-white hover:bg-blue-50 text-slate-800 border border-slate-200/80'
+        }`;
+
+        btn.innerHTML = `
+          <span class="h-10 w-10 rounded-full ${isActive ? 'bg-white/20 text-white' : `${peer.color} text-white`} font-bold flex items-center justify-center shrink-0">
+            ${getInitials(peer.name)}
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm truncate">${peer.name}</span>
+              ${lastMsg ? `<span class="text-[10px] ${isActive ? 'text-blue-100' : 'text-slate-400'} shrink-0">${lastMsg.time}</span>` : ''}
+            </div>
+            <p class="text-xs truncate ${isActive ? 'text-blue-100' : 'text-slate-500'}">
+              ${lastMsg ? lastMsg.text : 'Aucun message pour l’instant'}
+            </p>
+          </div>
+        `;
+
+        btn.addEventListener('click', () => openChat(peer));
+        contactsListEl.appendChild(btn);
+      });
+    }
+
+    function openChat(peer) {
+      activePeer = peer;
+      chatAvatarEl.className = `h-10 w-10 rounded-full ${peer.color} text-white font-bold flex items-center justify-center shrink-0`;
+      chatAvatarEl.textContent = getInitials(peer.name);
+      chatTitleEl.textContent = peer.name;
+      chatSubtitleEl.textContent = `Discussion privée entre ${currentUser.name} et ${peer.name}`;
+
+      messageInput.disabled = false;
+      btnSend.disabled = false;
+
+      if (window.innerWidth < 768) {
+        sidebarEl.classList.add('hidden');
+      }
+
+      renderContacts();
+      renderMessages();
+      messageInput.focus();
+    }
+
+    function renderMessages() {
+      if (!activePeer || !currentUser) return;
+      const key = getConversationKey(currentUser.id, activePeer.id);
+      const history = conversations[key] || [];
+
+      if (history.length === 0) {
+        messagesAreaEl.innerHTML = `
+          <div class="h-full flex items-center justify-center text-center text-sm text-slate-400 px-6">
+            Aucun message entre toi et <strong class="mx-1 text-slate-600">${activePeer.name}</strong>. Envoie le premier !
+          </div>
+        `;
+        return;
+      }
+
+      messagesAreaEl.innerHTML = '';
+      history.forEach((msg) => {
+        const isMine = msg.from === currentUser.id;
+        const wrapper = document.createElement('div');
+        wrapper.className = `flex ${isMine ? 'justify-end' : 'justify-start'}`;
+
+        const bubble = document.createElement('div');
+        bubble.className = `max-w-[78%] sm:max-w-[68%] rounded-2xl px-4 py-2.5 shadow-sm ${
+          isMine
+            ? 'bg-blue-600 text-white rounded-br-sm'
+            : 'bg-white border border-slate-200 text-slate-900 rounded-bl-sm'
+        }`;
+
+        bubble.innerHTML = `
+          <p class="text-sm sm:text-base whitespace-pre-wrap break-words"></p>
+          <div class="mt-1 text-[10px] ${isMine ? 'text-blue-100 text-right' : 'text-slate-400 text-left'}">${msg.time}</div>
+        `;
+        bubble.querySelector('p').textContent = msg.text;
+
+        wrapper.appendChild(bubble);
+        messagesAreaEl.appendChild(wrapper);
+      });
+
+      messagesAreaEl.scrollTop = messagesAreaEl.scrollHeight;
+    }
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = usernameInput.value.trim();
+      if (!name) return;
+
+      const existing = users.find((u) => u.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        loginAs(existing);
+        return;
+      }
+
+      if (users.length >= MAX_USERS) {
+        loginError.textContent = 'Le groupe est déjà complet (3 personnes). Clique sur ton prénom ci-dessus.';
+        return;
+      }
+
+      const newUser = {
+        id: `u${users.length + 1}`,
+        name,
+        color: AVATAR_COLORS[users.length % AVATAR_COLORS.length]
+      };
+      users.push(newUser);
+      renderQuickUsers();
+      loginAs(newUser);
+    });
+
+    btnLogout.addEventListener('click', () => {
+      currentUser = null;
+      activePeer = null;
+      appScreen.classList.add('hidden');
+      loginScreen.classList.remove('hidden');
+      usernameInput.value = '';
+      renderQuickUsers();
+    });
+
+    btnBackContacts.addEventListener('click', () => {
+      sidebarEl.classList.remove('hidden');
+    });
+
+    messageForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!currentUser || !activePeer) return;
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      const key = getConversationKey(currentUser.id, activePeer.id);
+      if (!conversations[key]) conversations[key] = [];
+
+      conversations[key].push({
+        from: currentUser.id,
+        text,
+        time: getCurrentTime()
+      });
+
+      messageInput.value = '';
+      renderMessages();
+      renderContacts();
+    });
+
+    renderQuickUsers();
+  </script>
+</body>
+</html>
